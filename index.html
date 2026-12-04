@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Slapz. Copyright (c) 2026 Ahmed El Barez. Released under the MIT License (see LICENSE). -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="author" content="Ahmed El Barez">
+<meta name="copyright" content="&copy; 2026 Ahmed El Barez. MIT License.">
+<meta name="referrer" content="no-referrer">
+<!-- Security: block plugins, <base> hijacking and form posts to other origins -->
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none';">
+<title>Slapz</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 44 44%22%3E%3Cpath d=%22M10 4H34a6 6 0 0 1 6 6V26L26 40H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6Z%22 fill=%22%23FF4D7A%22/%3E%3Cpath d=%22M40 26L26 40V26Z%22 fill=%22%23C7DE3E%22 stroke=%22%238FA52A%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2214%22 cy=%2217%22 r=%222.2%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2224%22 cy=%2217%22 r=%222.2%22 fill=%22%23fff%22/%3E%3Cpath d=%22M13 24Q19 29.5 25 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<!-- Performance: only the font weights actually used, swapped in without blocking render -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS  (light theme default; dark via media query or data-theme)
+   ========================================================================== */
+:root {
+  --paper:#FAF6EE; --ink:#1C1A17; --ink-soft:#58524A; --card:#FFFFFF;
+  --pink:#FF4D7A; --lime:#C7DE3E; --sky:#3FB6E8; --danger:#E0245E;
+  --line:rgba(28,26,23,.12); --shadow:rgba(28,26,23,.18);
+  --display:'Baloo 2', ui-rounded, 'Segoe UI', sans-serif;
+  --body:'Inter', system-ui, -apple-system, sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper:#201D19; --ink:#F3EFE7; --ink-soft:#B9B2A6; --card:#2A2621; --line:rgba(243,239,231,.12); --shadow:rgba(0,0,0,.5); }
+}
+:root[data-theme="dark"] { --paper:#201D19; --ink:#F3EFE7; --ink-soft:#B9B2A6; --card:#2A2621; --line:rgba(243,239,231,.12); --shadow:rgba(0,0,0,.5); }
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+*, *::before, *::after { box-sizing:border-box; }
+html { scroll-padding-top:env(safe-area-inset-top,0px); }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 1rem/1.5 var(--body); }
+body.locked { overflow:hidden; }                       /* freeze page scroll while a drawer is open */
+[hidden] { display:none !important; }
+button { font-family:inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
+::selection { background:var(--lime); color:var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+/* ==========================================================================
+   3. HEADER
+   ========================================================================== */
+header {
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:20;
+  padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
+  background:color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.logo { display:flex; align-items:center; gap:8px; font:800 1.4rem var(--display); }
+.logo-img { width:38px; height:38px; flex-shrink:0; }
+.header-actions { display:flex; align-items:center; gap:10px; }
+.icon-btn { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.cart-btn { display:flex; align-items:center; gap:8px; padding:10px 18px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font-weight:600; font-size:.95rem; cursor:pointer; }
+.cart-count { min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:var(--pink); color:#fff; font-size:.75rem; display:inline-flex; align-items:center; justify-content:center; }
+
+/* ==========================================================================
+   4. HERO + PRODUCT GRID
+   ========================================================================== */
+.hero { max-width:900px; margin:0 auto; padding:56px 24px 40px; }
+.hero h1 { max-width:14ch; margin:0 0 14px; font:800 clamp(2.2rem,6vw,3.6rem)/1.05 var(--display); }
+.hero h1 .swash { display:inline-block; color:var(--pink); transform:rotate(-3deg); }
+.hero p { max-width:46ch; margin:0; color:var(--ink-soft); font-size:1.1rem; }
+main { max-width:1100px; margin:0 auto; padding:0 24px 80px; }
+.sheet-note { margin:0 0 20px; color:var(--ink-soft); font:700 1.1rem var(--display); }
+.search-input { width:100%; margin:0 0 16px; padding:11px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; font-size:.95rem; }
+.search-input::-webkit-search-cancel-button { cursor:pointer; }
+.active-filter { margin:-8px 0 24px; color:var(--ink-soft); font-size:.9rem; }
+.active-filter strong { color:var(--ink); font-family:var(--display); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:22px; }
+.sticker-card {
+  display:flex; flex-direction:column; gap:12px; padding:20px;
+  background:var(--card); border:2px solid var(--line); border-radius:20px;
+  box-shadow:0 10px 24px -14px var(--shadow); transition:transform .15s ease;
+  content-visibility:auto; contain-intrinsic-size:auto 320px;   /* skip rendering off-screen cards */
+}
+.sticker-card:hover { transform:translateY(-4px) rotate(-.6deg); }
+.sticker-art { position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:16px; font-size:3.4rem; overflow:hidden; }
+.sticker-art::after { content:""; position:absolute; inset:6px; border:2px dashed rgba(255,255,255,.55); border-radius:12px; pointer-events:none; }
+.sticker-art img, .thumb img { width:100%; height:100%; object-fit:cover; }
+.sticker-name { margin:0; font-weight:700; font-size:1.02rem; }
+.sticker-tag { margin:-8px 0 0; color:var(--ink-soft); font-size:.85rem; }
+.sticker-row { display:flex; align-items:center; justify-content:space-between; margin-top:auto; }
+.price { font:700 1.15rem var(--display); }
+.add-btn { width:38px; height:38px; border:0; border-radius:50%; background:var(--ink); color:var(--paper); font-size:1.3rem; line-height:1; cursor:pointer; }
+.add-btn:active { transform:scale(.9); }
+.copyright { display:block; margin-top:6px; opacity:.85; }
+footer { padding:30px 24px calc(40px + env(safe-area-inset-bottom,0px)); text-align:center; color:var(--ink-soft); font-size:.85rem; }
+
+/* ==========================================================================
+   5. DRAWERS (shared by the category menu and the cart)
+   ========================================================================== */
+.scrim { position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .2s ease; }
+.scrim.open { opacity:1; pointer-events:auto; }
+.drawer {
+  position:fixed; top:0; right:0; z-index:31; height:100%; width:min(420px,92vw);
+  display:flex; flex-direction:column; background:var(--paper); box-shadow:-10px 0 30px var(--shadow);
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  transform:translateX(100%); visibility:hidden;                 /* hidden = not focusable while closed */
+  transition:transform .25s ease, visibility 0s .25s;
+}
+.drawer.open { transform:none; visibility:visible; transition-delay:0s; }
+.drawer.left { right:auto; left:0; transform:translateX(-100%); box-shadow:10px 0 30px var(--shadow); }
+.drawer.left.open { transform:none; }
+.drawer:focus { outline:none; }
+.drawer-head { display:flex; align-items:center; justify-content:space-between; padding:20px 22px; border-bottom:1px solid var(--line); }
+.drawer-head h2 { margin:0; font:700 1.3rem var(--display); }
+.drawer-close { border:0; background:none; color:var(--ink); font-size:1.4rem; cursor:pointer; }
+.drawer-body { flex:1; min-height:0; overflow-y:auto; padding:16px 22px; }
+.drawer-foot { padding:18px 22px; border-top:1px solid var(--line); }
+.panel { display:flex; flex-direction:column; flex:1; min-height:0; }   /* cart / checkout panels */
+.total-row { display:flex; justify-content:space-between; margin-bottom:14px; font:700 1.15rem var(--display); }
+.primary-btn { width:100%; padding:14px; border:0; border-radius:14px; background:var(--pink); color:#fff; font-weight:700; font-size:1rem; cursor:pointer; }
+.primary-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+/* ==========================================================================
+   6. CATEGORY MENU
+   ========================================================================== */
+.menu-list, .submenu { list-style:none; margin:0; padding:0; }
+.menu-list { padding:8px 10px; }
+.menu-item { border-bottom:1px solid var(--line); }
+.menu-item:last-child { border:0; }
+.menu-row { display:flex; align-items:center; justify-content:space-between; width:100%; padding:13px 8px; border:0; background:none; color:var(--ink); font-size:1rem; font-weight:600; text-align:left; cursor:pointer; }
+.menu-row .chevron { color:var(--ink-soft); font-size:.8rem; transition:transform .15s ease; }
+.menu-row.expanded .chevron { transform:rotate(180deg); }
+.submenu { display:none; padding-left:14px; margin-bottom:6px; }
+.submenu.open { display:block; }
+.submenu button { display:block; width:100%; padding:9px 8px; border:0; background:none; color:var(--ink-soft); font-size:.92rem; text-align:left; cursor:pointer; }
+.menu-list .leaf-active { color:var(--pink); font-weight:700; }
+
+/* ==========================================================================
+   7. CART
+   ========================================================================== */
+.empty-cart { padding:40px 10px; text-align:center; color:var(--ink-soft); }
+.cart-summary { display:flex; justify-content:space-between; margin-bottom:10px; color:var(--ink-soft); font-size:.85rem; }
+.cart-item { display:flex; gap:12px; align-items:flex-start; padding:14px 0; border-bottom:1px solid var(--line); }
+.cart-item .thumb { flex-shrink:0; width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:10px; font-size:1.5rem; }
+.cart-item .info { flex:1; min-width:0; }
+.cart-item .info p { margin:0; font-weight:600; font-size:.92rem; }
+.ci-meta { display:block; margin:2px 0 8px; color:var(--ink-soft); font-size:.82rem; }
+.ci-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.qty-controls { display:flex; align-items:center; gap:8px; }
+.qty-controls button { width:26px; height:26px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; }
+.ci-line-total { font:700 .95rem var(--display); }
+.remove-btn { flex-shrink:0; padding:4px; border:0; background:none; color:var(--ink-soft); font-size:1rem; cursor:pointer; }
+.remove-btn:hover { color:var(--pink); }
+
+/* ==========================================================================
+   8. CHECKOUT FORM
+   ========================================================================== */
+.checkout-view { flex:1; min-height:0; overflow-y:auto; padding:16px 22px; }
+.checkout-view h3 { margin:18px 0 8px; font:700 1.1rem var(--display); }
+.back-link { margin-bottom:6px; padding:0; border:0; background:none; color:var(--ink-soft); font-size:.88rem; cursor:pointer; }
+.field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.field label { color:var(--ink-soft); font-size:.82rem; font-weight:600; }
+.field input, .field select { padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font:inherit; font-size:.95rem; }
+.field select:disabled { opacity:.55; }
+.req { color:var(--pink); }
+.field-error { display:none; color:var(--danger); font-size:.78rem; font-weight:600; }
+.field.invalid .field-error { display:block; }
+.field.invalid input, .field.invalid select { border-color:var(--danger); }
+.note-box { margin-top:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink-soft); font-size:.85rem; }
+.submit-error { margin-top:14px; padding:10px 12px; border:1px solid var(--danger); border-radius:10px; color:var(--danger); font-size:.85rem; font-weight:600; }
+.confirm-box { padding:40px 10px; text-align:center; }
+.confirm-icon { margin:0 0 8px; font-size:2.6rem; }
+.confirm-title { font:800 1.4rem var(--display); margin:0 0 8px; }
+.confirm-text { color:var(--ink-soft); margin:0 0 14px; }
+.confirm-ref { color:var(--ink-soft); font-size:.8rem; font-family:monospace; }
+
+/* ==========================================================================
+   9. ADMIN DASHBOARD
+   ========================================================================== */
+.admin-tabs { display:flex; gap:6px; margin-bottom:16px; }
+.admin-tab { flex:1; padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink-soft); font-size:.85rem; font-weight:700; cursor:pointer; }
+.admin-tab.active { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.admin-list { list-style:none; margin:0 0 20px; padding:0; }
+.admin-row { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+.admin-thumb { width:36px; height:36px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; overflow:hidden; }
+.admin-thumb img { width:100%; height:100%; object-fit:cover; }
+.admin-row-info { flex:1; min-width:0; }
+.admin-row-info .admin-name-input { display:block; width:100%; margin-bottom:2px; }
+.admin-row-info p { margin:0; font-weight:700; font-size:.9rem; }
+.admin-row-info span { color:var(--ink-soft); font-size:.78rem; }
+.admin-name-input { padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; font-size:.86rem; font-weight:700; }
+.admin-row-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.admin-price-input { width:70px; padding:6px 7px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font-size:.82rem; }
+.admin-icon-btn { width:28px; height:28px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink-soft); font-size:.85rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.admin-icon-btn:hover { color:var(--pink); border-color:var(--pink); }
+.admin-icon-btn.confirming { background:var(--danger); color:#fff; border-color:var(--danger); font-size:.72rem; font-weight:700; width:auto; padding:0 8px; }
+.back-link.confirming { color:var(--danger); font-weight:700; }
+.admin-subs { padding:4px 0 4px 46px; color:var(--ink-soft); font-size:.78rem; display:flex; flex-wrap:wrap; gap:6px; }
+.admin-sub-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; background:var(--card); border:1px solid var(--line); }
+.admin-sub-chip button { border:0; background:none; color:var(--ink-soft); cursor:pointer; font-size:.75rem; padding:0; }
+.admin-sub-input { width:72px; padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink); font-size:.75rem; }
+.admin-form { padding-top:14px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:8px; }
+.admin-form h4 { margin:0 0 2px; font:700 .95rem var(--display); }
+.admin-form input, .admin-form select { padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font:inherit; font-size:.88rem; }
+.file-label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.82rem; color:var(--ink-soft); }
+.primary-btn.small { padding:10px; font-size:.9rem; border-radius:10px; }
+.admin-status { min-height:1.2em; margin:14px 0 0; font-size:.82rem; color:var(--ink-soft); }
+.admin-status.error { color:var(--danger); }
+.admin-size-preview { display:flex; flex-wrap:wrap; gap:6px 14px; margin:10px 0 0 58px; color:var(--ink-soft); font-size:.74rem; }
+
+/* ==========================================================================
+   10. STICKER SIZE PICKER
+   ========================================================================== */
+.detail-head { display:flex; gap:14px; align-items:center; margin-bottom:20px; }
+.detail-art { width:84px; height:84px; flex-shrink:0; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:2.4rem; overflow:hidden; }
+.detail-art img { width:100%; height:100%; object-fit:cover; }
+.detail-head-text { min-width:0; }
+.detail-name { margin:0 0 4px; font:800 1.2rem var(--display); }
+.detail-tag { margin:0; color:var(--ink-soft); font-size:.88rem; }
+.size-grid { display:flex; flex-direction:column; gap:10px; }
+.size-pill {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:14px 16px; border:2px solid var(--line); border-radius:14px; background:var(--card);
+  color:var(--ink); cursor:pointer; text-align:left; font:inherit;
+}
+.size-pill.active { border-color:var(--pink); background:color-mix(in srgb, var(--pink) 10%, var(--card)); }
+.size-label { font-weight:700; font-size:.95rem; flex:1; }
+.size-price { font:700 .95rem var(--display); white-space:nowrap; }
+.auth-copy { margin:0 0 16px; color:var(--ink-soft); font-size:.88rem; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<!-- ============================ HEADER ============================ -->
+<header>
+  <div class="logo"><svg class="logo-img" viewBox="0 0 44 44" width="38" height="38" aria-hidden="true" focusable="false"><path d="M10 4H34a6 6 0 0 1 6 6V26L26 40H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6Z" fill="#FF4D7A"/><path d="M40 26L26 40V26Z" fill="#C7DE3E" stroke="#8FA52A" stroke-width="1.2" stroke-linejoin="round"/><circle cx="14" cy="17" r="2.2" fill="#fff"/><circle cx="24" cy="17" r="2.2" fill="#fff"/><path d="M13 24Q19 29.5 25 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>Slapz</div>
+  <div class="header-actions">
+    <button class="icon-btn" id="menuOpenBtn" type="button" aria-label="Open categories menu">☰</button>
+    <button class="icon-btn" id="adminOpenBtn" type="button" aria-label="Open admin dashboard" hidden>⚙️</button>
+    <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">🌙</button>
+    <button class="cart-btn" id="cartOpenBtn" type="button">Cart <span class="cart-count" id="cartCount" aria-live="polite">0</span></button>
+  </div>
+</header>
+
+<!-- ============================ CONTENT ============================ -->
+<section class="hero">
+  <h1>Stickers for your <span class="swash">stuff</span>.</h1>
+  <p>Vinyl, waterproof, and made to survive your water bottle. Peel one off, slap it on, repeat.</p>
+</section>
+<main>
+  <p class="sheet-note">The sheet</p>
+  <input type="search" id="searchInput" class="search-input" placeholder="Search stickers by name, category or tag…" aria-label="Search stickers">
+  <div class="active-filter">Showing: <strong id="activeFilterName">All</strong></div>
+  <div class="grid" id="productGrid"></div>
+</main>
+<footer>Slapz — a small sticker shop.<br><small class="copyright">&copy; 2026 Ahmed El Barez. MIT License.</small></footer>
+
+<!-- ============================ DRAWERS ============================ -->
+<div class="scrim" id="scrim"></div>
+
+<!-- Category menu (slides in from the left) -->
+<aside class="drawer left" id="menuDrawer" tabindex="-1" aria-label="Categories">
+  <div class="drawer-head"><h2>Categories</h2><button class="drawer-close" type="button" data-close aria-label="Close menu">&times;</button></div>
+  <div class="drawer-body"><ul class="menu-list" id="menuList"></ul></div>
+</aside>
+
+<!-- Sticker detail: pick a size, then add to cart (slides in from the right) -->
+<aside class="drawer" id="detailDrawer" tabindex="-1" aria-label="Sticker details">
+  <div class="drawer-head"><h2>Choose a size</h2><button class="drawer-close" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="drawer-body">
+    <div class="detail-head">
+      <div id="detailArt"></div>
+      <div class="detail-head-text">
+        <p class="detail-name" id="detailName"></p>
+        <p class="detail-tag" id="detailTag"></p>
+      </div>
+    </div>
+    <div class="size-grid" id="detailSizes"></div>
+  </div>
+  <div class="drawer-foot">
+    <div class="total-row"><span>Price</span><span id="detailPrice">0.000 DT</span></div>
+    <button class="primary-btn" id="detailAddBtn" type="button">Add to cart</button>
+  </div>
+</aside>
+
+<!-- Cart + checkout (slides in from the right) -->
+<aside class="drawer" id="cartDrawer" tabindex="-1" aria-label="Shopping cart">
+  <div class="panel" id="cartPanel">
+    <div class="drawer-head"><h2>Your cart</h2><button class="drawer-close" type="button" data-close aria-label="Close cart">&times;</button></div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-foot">
+      <div class="total-row"><span>Subtotal</span><span id="subtotalAmt">0.000 DT</span></div>
+      <button class="primary-btn" id="checkoutBtn" type="button" disabled>Checkout</button>
+    </div>
+  </div>
+
+  <div class="panel" id="checkoutPanel" hidden>
+    <div class="drawer-head"><h2>Checkout</h2><button class="drawer-close" type="button" data-close aria-label="Close cart">&times;</button></div>
+
+    <div class="checkout-view" id="checkoutForm">
+      <button class="back-link" id="backToCartBtn" type="button">&larr; Back to cart</button>
+      <h3>Shipping details</h3>
+      <p class="field-hint" style="margin:0 0 12px;color:var(--ink-soft);font-size:.85rem">Demo shop: orders are saved only in this browser and are not sent anywhere.</p>
+      <div class="field"><label for="fName">Full name <span class="req">*</span></label><input id="fName" type="text" autocomplete="name" maxlength="80" required aria-describedby="err-fName"><span class="field-error" id="err-fName"></span></div>
+      <div class="field"><label for="fPhone">Phone number <span class="req">*</span></label><input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="XX XXX XXX" maxlength="20" required aria-describedby="err-fPhone"><span class="field-error" id="err-fPhone"></span></div>
+      <div class="field"><label for="fEmail">Email <span class="req">*</span></label><input id="fEmail" type="email" autocomplete="email" maxlength="254" required aria-describedby="err-fEmail"><span class="field-error" id="err-fEmail"></span></div>
+      <div class="field"><label for="fState">State <span class="req">*</span></label><select id="fState" autocomplete="address-level1" required aria-describedby="err-fState"><option value="">Select a state…</option></select><span class="field-error" id="err-fState"></span></div>
+      <div class="field"><label for="fCity">City <span class="req">*</span></label><select id="fCity" autocomplete="address-level2" disabled required aria-describedby="err-fCity"><option value="">Select a state first…</option></select><span class="field-error" id="err-fCity"></span></div>
+      <div class="field"><label for="fAddr">Street address <span class="req">*</span></label><input id="fAddr" type="text" autocomplete="street-address" placeholder="Street, building, apartment…" maxlength="200" required aria-describedby="err-fAddr"><span class="field-error" id="err-fAddr"></span></div>
+      <div class="note-box">💵 Payment is cash on delivery — you pay the courier when your stickers arrive. No card details needed.</div>
+      <p class="submit-error" id="submitError" role="alert" hidden></p>
+    </div>
+
+    <div class="checkout-view" id="checkoutConfirm" hidden>
+      <div class="confirm-box">
+        <p class="confirm-icon" aria-hidden="true">✅</p>
+        <h3 class="confirm-title">Order placed!</h3>
+        <p class="confirm-text">Thanks<span id="confirmName"></span> — your order is saved. Pay cash to the courier when it arrives.</p>
+        <p class="confirm-ref" id="confirmRef"></p>
+      </div>
+    </div>
+
+    <div class="drawer-foot" id="checkoutFormFoot">
+      <div class="total-row"><span>Total</span><span id="checkoutTotal">0.000 DT</span></div>
+      <button class="primary-btn" id="placeOrderBtn" type="button">Place order · Cash on delivery</button>
+    </div>
+    <div class="drawer-foot" id="checkoutConfirmFoot" hidden>
+      <button class="primary-btn" id="continueShoppingBtn" type="button">Continue shopping</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Admin dashboard (slides in from the left, owner/editor only) -->
+<aside class="drawer left" id="adminDrawer" tabindex="-1" aria-label="Admin dashboard">
+  <div class="drawer-head"><h2>Manage shop</h2><button class="drawer-close" type="button" data-close aria-label="Close admin dashboard">&times;</button></div>
+  <div class="drawer-body">
+    <nav class="admin-tabs" id="adminTabs">
+      <button type="button" class="admin-tab active" data-tab="categories">Categories</button>
+      <button type="button" class="admin-tab" data-tab="stickers">Stickers</button>
+      <button type="button" class="admin-tab" data-tab="packages">Packages</button>
+    </nav>
+
+    <section class="admin-panel" id="adminCategories">
+      <ul class="admin-list" id="categoryList"></ul>
+      <form class="admin-form" id="categoryForm">
+        <h4>Add category</h4>
+        <input type="text" id="catName" placeholder="Category name" maxlength="30" required>
+        <input type="text" id="catSubs" placeholder="Subcategories, comma separated (optional)" maxlength="150">
+        <button type="submit" class="primary-btn small">Add category</button>
+      </form>
+    </section>
+
+    <section class="admin-panel" id="adminStickers" hidden>
+      <ul class="admin-list" id="stickerList"></ul>
+      <form class="admin-form" id="stickerForm">
+        <h4>Add sticker</h4>
+        <input type="text" id="skName" placeholder="Name" maxlength="60" required>
+        <input type="text" id="skTag" placeholder="Tag, e.g. Matte vinyl, 2.5in" maxlength="60">
+        <input type="number" id="skPrice" placeholder="Phone-size price (DT)" min="0" step="0.001" required>
+        <select id="skCategory" required></select>
+        <select id="skSub"><option value="">No subcategory</option></select>
+        <input type="text" id="skEmoji" placeholder="Fallback emoji (e.g. 🐱)" maxlength="4">
+        <label class="file-label">Photo <input type="file" id="skPhoto" accept="image/*"></label>
+        <button type="submit" class="primary-btn small">Add sticker</button>
+      </form>
+    </section>
+
+    <section class="admin-panel" id="adminPackages" hidden>
+      <ul class="admin-list" id="packageList"></ul>
+      <form class="admin-form" id="packageForm">
+        <h4>Add package</h4>
+        <input type="text" id="pkName" placeholder="Name" maxlength="60" required>
+        <input type="text" id="pkTag" placeholder="Tag, e.g. Any 5 stickers" maxlength="60">
+        <input type="number" id="pkPrice" placeholder="Price (DT)" min="0" step="0.001" required>
+        <input type="number" id="pkCount" placeholder="Sticker count" min="1" step="1" required>
+        <input type="text" id="pkEmoji" placeholder="Fallback emoji (e.g. 📦)" maxlength="4">
+        <label class="file-label">Photo <input type="file" id="pkPhoto" accept="image/*"></label>
+        <button type="submit" class="primary-btn small">Add package</button>
+      </form>
+    </section>
+
+    <p class="admin-status" id="adminStatus" role="status"></p>
+  </div>
+</aside>
+
+<!-- Access-code gate: stands between the admin button and the dashboard above -->
+<aside class="drawer left" id="authDrawer" tabindex="-1" aria-label="Admin access code">
+  <div class="drawer-head"><h2>Admin access</h2><button class="drawer-close" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="drawer-body">
+    <p class="auth-copy">Enter the shop's access code to open the management dashboard.</p>
+    <div class="field"><label for="authCode">Access code</label><input id="authCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="submit-error" id="authError" role="alert" hidden></p>
+    <button class="primary-btn" type="button" id="authConfirmBtn">Unlock dashboard</button>
+  </div>
+</aside>
+
+<script>
+(() => {
+'use strict';
+
+/* ==========================================================================
+   1. SEED DATA — the starting catalog, copied into this browser's
+   localStorage the first time the page ever loads. After that,
+   PRODUCTS / PACKAGES / CATEGORY_TREE are LIVE copies read from
+   localStorage; admins edit them through the dashboard, never by
+   editing this file again.
+   ========================================================================== */
+const SEED_PRODUCTS = [
+  { id: 'p1', name: 'Grumpy Cloud', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '☁️', bg: '#BFE3F5', category: 'Nature' },
+  { id: 'p2', name: 'Hot Sauce Bottle', tag: 'Glossy vinyl, 2in', price: 0.600, emoji: '🌶️', bg: '#FFD6D6', category: 'Food & Drink' },
+  { id: 'p3', name: 'Lucky Cat', tag: 'Holographic, 2.5in', price: 0.600, emoji: '🐱', bg: '#F5E3B3', category: 'Animals' },
+  { id: 'p4', name: 'Wobbly Plant', tag: 'Matte vinyl, 3in', price: 0.600, emoji: '🪴', bg: '#D6EBC4', category: 'Nature' },
+  { id: 'p5', name: 'Sleepy Moon', tag: 'Glow-in-dark, 2in', price: 0.600, emoji: '🌙', bg: '#D6D9F5', category: 'Nature' },
+  { id: 'p6', name: 'Little Mushroom', tag: 'Matte vinyl, 2in', price: 0.600, emoji: '🍄', bg: '#F5D6E3', category: 'Nature' },
+  { id: 'p7', name: 'Cold Brew', tag: 'Glossy vinyl, 2.5in', price: 0.600, emoji: '🥤', bg: '#E8E3D6', category: 'Food & Drink' },
+  { id: 'p8', name: 'Grinning Fox', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '🦊', bg: '#FDE2C8', category: 'Animals' },
+  { id: 'p9', name: 'Retro Boombox', tag: 'Glossy vinyl, 2.5in', price: 0.600, emoji: '📻', bg: '#E3D6F5', category: 'Retro', sub: 'Music' },
+  { id: 'p10', name: 'Cassette Tape', tag: 'Glossy vinyl, 2in', price: 0.600, emoji: '📼', bg: '#E3D6F5', category: 'Retro', sub: 'Music' },
+  { id: 'p11', name: 'Boxy TV Set', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '📺', bg: '#F0E3D6', category: 'Retro', sub: 'Tech' },
+  { id: 'p12', name: 'Rotary Phone', tag: 'Glossy vinyl, 2in', price: 0.600, emoji: '☎️', bg: '#F0E3D6', category: 'Retro', sub: 'Tech' },
+  { id: 'p13', name: 'Retro Rocket', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '🚀', bg: '#D6E9F5', category: 'Movies', sub: 'Sci-Fi' },
+  { id: 'p14', name: 'Ringed Planet', tag: 'Holographic, 2.5in', price: 0.600, emoji: '🪐', bg: '#D6E9F5', category: 'Movies', sub: 'Sci-Fi' },
+  { id: 'p15', name: 'Grinning Pumpkin', tag: 'Matte vinyl, 2in', price: 0.600, emoji: '🎃', bg: '#F5DCC8', category: 'Movies', sub: 'Horror' },
+  { id: 'p16', name: 'Full Moon Bat', tag: 'Glow-in-dark, 2.5in', price: 0.600, emoji: '🦇', bg: '#E3D6F0', category: 'Movies', sub: 'Horror' },
+  { id: 'p17', name: 'Chibi Bunny', tag: 'Matte vinyl, 2in', price: 0.600, emoji: '🐰', bg: '#FCE4EC', category: 'Anime', sub: 'Chibi' },
+  { id: 'p18', name: 'Sparkle Star', tag: 'Holographic, 2in', price: 0.600, emoji: '⭐', bg: '#FCE4EC', category: 'Anime', sub: 'Chibi' },
+  { id: 'p19', name: 'Mecha Pilot Bot', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '🤖', bg: '#D6DDE9', category: 'Anime', sub: 'Mecha' },
+  { id: 'p20', name: 'Power Core', tag: 'Glossy vinyl, 2in', price: 0.600, emoji: '⚡', bg: '#D6DDE9', category: 'Anime', sub: 'Mecha' },
+  { id: 'p21', name: 'Pixel Invader', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '👾', bg: '#DCE9D6', category: 'Gaming', sub: 'Arcade' },
+  { id: 'p22', name: 'Game Controller', tag: 'Glossy vinyl, 2.5in', price: 0.600, emoji: '🎮', bg: '#DCE9D6', category: 'Gaming', sub: 'Arcade' },
+  { id: 'p23', name: 'Fantasy Sword', tag: 'Matte vinyl, 2.5in', price: 0.600, emoji: '⚔️', bg: '#EAD6E9', category: 'Gaming', sub: 'Fantasy' },
+  { id: 'p24', name: 'Dragon Egg', tag: 'Holographic, 2in', price: 0.600, emoji: '🥚', bg: '#EAD6E9', category: 'Gaming', sub: 'Fantasy' },
+];
+
+const SEED_PACKAGES = [
+  { id: 'pack5', name: 'Starter Pack', tag: 'Any 5 stickers, mix & match', price: 2.500, emoji: '📦', bg: '#F5E9D6', count: 5 },
+  { id: 'pack10', name: 'Sheet Pack', tag: 'Any 10 stickers, mix & match', price: 4.500, emoji: '🗂️', bg: '#D6E3F5', count: 10 },
+  { id: 'pack20', name: 'Mega Pack', tag: 'Any 20 stickers, mix & match', price: 8.000, emoji: '🎁', bg: '#F5D6E9', count: 20 },
+];
+
+const SEED_CATEGORY_TREE = [
+  { name: 'Animals' },
+  { name: 'Nature' },
+  { name: 'Food & Drink' },
+  { name: 'Retro', subs: ['Music', 'Tech'] },
+  { name: 'Movies', subs: ['Sci-Fi', 'Horror'] },
+  { name: 'Anime', subs: ['Chibi', 'Mecha'] },
+  { name: 'Gaming', subs: ['Arcade', 'Fantasy'] },
+  { name: 'Packages' },
+];
+
+const TUNISIA_STATES = {
+  'Tunis': ['Bab El Bhar', 'Bab Souika', 'Carthage', 'Cité El Khadra', 'Djebel Jelloud', 'El Hraïria', 'El Kabaria', 'El Menzah', 'El Omrane', 'El Omrane Supérieur', 'El Ouardia', 'Ettahrir', 'Ezzouhour', 'La Goulette', 'La Marsa', 'Le Bardo', 'Le Kram', 'Medina', 'Séjoumi', 'Sidi El Béchir', 'Sidi Hassine'],
+  'Ariana': ['Ariana Ville', 'Cité Ettadhamen', 'Kalâat El Andalous', 'La Soukra', 'Mnihla', 'Raoued', 'Sidi Thabet'],
+  'Ben Arous': ['Ben Arous', 'Bou Mhel El Bassatine', 'El Mourouj', 'Ezzahra', 'Fouchana', 'Hammam Chott', 'Hammam Lif', 'Medina Jedida', 'Mégrine', 'Mohamedia', 'Mornag', 'Radès'],
+  'Manouba': ['Borj El Amri', 'Djedeida', 'Douar Hicher', 'El Batan', 'Manouba', 'Mornaguia', 'Oued Ellil', 'Tebourba'],
+  'Nabeul': ['Béni Khalled', 'Béni Khiar', 'Bou Argoub', 'Dar Châabane El Fehri', 'El Haouaria', 'El Mida', 'Grombalia', 'Hammamet', 'Hammam Ghezèze', 'Kélibia', 'Korba', 'Menzel Bouzelfa', 'Menzel Temime', 'Nabeul', 'Soliman', 'Takelsa'],
+  'Zaghouan': ['Bir Mcherga', 'El Fahs', 'Nadhour', 'Saouaf', 'Zaghouan', 'Zriba'],
+  'Bizerte': ['Bizerte Nord', 'Bizerte Sud', 'El Alia', 'Ghar El Melh', 'Ghezala', 'Joumine', 'Mateur', 'Menzel Bourguiba', 'Menzel Jemil', 'Ras Jebel', 'Sejnane', 'Tinja', 'Utique', 'Zarzouna'],
+  'Béja': ['Amdoun', 'Béja Nord', 'Béja Sud', 'Goubellat', 'Medjez El Bab', 'Nefza', 'Téboursouk', 'Testour', 'Thibar'],
+  'Jendouba': ['Aïn Draham', 'Balta - Bou Aouane', 'Bou Salem', 'Fernana', 'Ghardimaou', 'Jendouba', 'Jendouba Nord', 'Oued Meliz', 'Tabarka'],
+  'Le Kef': ['Dahmani', 'El Ksour', 'Jérissa', 'Kalâat Khasba', 'Kalaat Senan', 'Kef Est', 'Kef Ouest', 'Nebeur', 'Sakiet Sidi Youssef', 'Sers', 'Tajerouine', 'Touiref'],
+  'Siliana': ['Bargou', 'Bou Arada', 'El Aroussa', 'El Krib', 'Gaâfour', 'Kesra', 'Makthar', 'Rouhia', 'Sidi Bou Rouis', 'Siliana Nord', 'Siliana Sud'],
+  'Sousse': ['Akouda', 'Bouficha', 'Enfida', 'Hammam Sousse', 'Hergla', 'Kalâa Kebira', 'Kalâa Seghira', 'Kondar', "M'saken", 'Sidi Bou Ali', 'Sidi El Hani', 'Sousse Jawhara', 'Sousse Médina', 'Sousse Riadh', 'Sousse Sidi Abdelhamid', 'Zaouiet - Ksibet Thrayet'],
+  'Monastir': ['Bekalta', 'Bembla', 'Beni Hassen', 'Jemmal', 'Ksar Hellal', 'Ksibet El Médiouni', 'Moknine', 'Monastir', 'Ouerdanine', 'Sahline', 'Sayada - Lamta - Bouhjar', 'Téboulba', 'Zéramdine'],
+  'Mahdia': ['Bou Merdes', 'Chebba', 'Chorbane', 'El Bradâa', 'El Jem', 'Essouassi', 'Hebira', 'Ksour Essef', 'Mahdia', 'Melloulèche', 'Ouled Chamekh', 'Rejiche', 'Sidi Alouane'],
+  'Sfax': ['Agareb', 'Bir Ali Ben Khalifa', 'El Amra', 'El Hencha', 'Graïba', 'Jebiniana', 'Kerkennah', 'Mahrès', 'Menzel Chaker', 'Sakiet Eddaïer', 'Sakiet Ezzit', 'Sfax Ouest', 'Sfax Sud', 'Sfax Ville', 'Skhira', 'Thyna'],
+  'Kairouan': ['Aïn Djeloula', 'Bou Hajla', 'Chebika', 'Echrarda', 'El Alâa', 'Haffouz', 'Hajeb el Ayoun', 'Kairouan Nord', 'Kairouan Sud', 'Menzel Mehiri', 'Nasrallah', 'Oueslatia', 'Sbikha'],
+  'Kasserine': ['El Ayoun', 'Ezzouhour', 'Fériana', 'Foussana', 'Haïdra', 'Hassi El Ferid', 'Jedelienne', 'Kasserine Nord', 'Kasserine Sud', 'Majel Bel Abbès', 'Sbeïtla', 'Sbiba', 'Thala'],
+  'Sidi Bouzid': ['Bir El Hafey', 'Cebbala Ouled Asker', 'El Hichria', 'Essaïda', 'Jilma', 'Meknassy', 'Menzel Bouzaiane', 'Mezzouna', 'Ouled Haffouz', 'Regueb', 'Sidi Ali Ben Aoun', 'Sidi Bouzid Est', 'Sidi Bouzid Ouest', 'Souk Jedid'],
+  'Gabès': ['Dkhilet Toujane', 'El Hamma', 'Gabès Médina', 'Gabès Ouest', 'Gabès Sud', 'Ghannouch', 'Habib Thameur Bouatouch', 'Mareth', 'Matmata', 'Menzel El Habib', 'Métouia', 'Nouvelle Matmata', 'Oudhref'],
+  'Médenine': ['Ben Gardane', 'Beni Khedache', 'Djerba Ajim', 'Djerba Houmt Souk', 'Djerba Midoun', 'Médenine Nord', 'Médenine Sud', 'Sidi Makhlouf', 'Zarzis'],
+  'Tataouine': ['Beni Mehira', 'Bir Lahmar', 'Dehiba', 'Ghomrassen', 'Remada', 'Smâr', 'Tataouine Nord', 'Tataouine Sud'],
+  'Gafsa': ['Belkhir', 'El Guettar', 'El Ksar', 'Gafsa Nord', 'Gafsa Sud', 'Mdhila', 'Métlaoui', 'Moularès', 'Redeyef', 'Sened', 'Sidi Aïch', 'Sidi Boubaker', 'Zannouch'],
+  'Tozeur': ['Degache', 'El Hamma du Jérid', 'Hazoua', 'Nefta', 'Tamerza', 'Tozeur'],
+  'Kébili': ['Douz Nord', 'Douz Sud', 'Faouar', 'Kébili Nord', 'Kébili Sud', 'Rjim Maatoug', 'Souk Lahad'],
+};
+[SEED_PRODUCTS, SEED_PACKAGES, SEED_CATEGORY_TREE, TUNISIA_STATES].forEach(Object.freeze);
+
+// Live catalog: replaced wholesale whenever an admin write saves (see section 11).
+let PRODUCTS = SEED_PRODUCTS;
+let PACKAGES = SEED_PACKAGES;
+let CATEGORY_TREE = SEED_CATEGORY_TREE;
+
+/** The four sizes a sticker can be ordered in. Each product stores one
+ *  price — the Phone-sticker (base) price — and the other three sizes are
+ *  that price times the multiplier below. Packages aren't sized. */
+const STICKER_SIZES = Object.freeze([
+  { id: 'phone', label: 'Phone sticker', multiplier: 1 },
+  { id: 'small-pc', label: 'Small PC sticker', multiplier: 1 },
+  { id: 'medium-pc', label: 'Medium PC sticker', multiplier: 1 },
+  { id: 'large-pc', label: 'Large PC sticker', multiplier: 1 },
+]);
+const DEFAULT_SIZE_ID = STICKER_SIZES[0].id;
+const findSize = (sizeId) => STICKER_SIZES.find((s) => s.id === sizeId) || STICKER_SIZES[0];
+const priceForSize = (basePrice, sizeId) => Math.round(basePrice * findSize(sizeId).multiplier * 1000) / 1000;
+
+/* ==========================================================================
+   2. CONFIG
+   ========================================================================== */
+/* Storage keys keep their original "iconic_" prefix so carts and catalogs already saved in a browser keep working after the rename. */
+const CFG = { currency: 'DT', decimals: 3, maxQty: 99, cartKey: 'iconic_cart', themeKey: 'iconic_theme' };
+
+/* ==========================================================================
+   3. HELPERS
+   ========================================================================== */
+const $ = (id) => document.getElementById(id);
+
+/** Build a DOM node safely: text goes in via textContent, never innerHTML (prevents XSS). */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = String(value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children);
+  return node;
+}
+
+/** Only allow hex colours in inline styles (defence in depth for data-driven styles). */
+const safeColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#eeeeee');
+
+/** Money is handled in millimes (integers) to avoid floating-point drift: 1 DT = 1000 millimes. */
+const toMillimes = (dt) => Math.round(dt * 1000);
+const fmt = (millimes) => `${(millimes / 1000).toFixed(CFG.decimals)} ${CFG.currency}`;
+
+/** localStorage can throw (private mode, quota, blocked) — never let that break the shop. */
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignore */ } },
+};
+
+/* ==========================================================================
+   4. STATE
+   ========================================================================== */
+let ITEMS = new Map([...PRODUCTS, ...PACKAGES].map((item) => [item.id, item])); // O(1) lookups; rebuilt by rebuildItems()
+function rebuildItems() { ITEMS = new Map([...PRODUCTS, ...PACKAGES].map((item) => [item.id, item])); }
+
+// Cart keys: a sized product is "productId::sizeId" (price depends on size);
+// a package is keyed by its own id (bundles aren't sized).
+const cart = Object.create(null);            // { cartKey: quantity } — no prototype, so keys like "__proto__" are inert
+const filter = { category: 'All', sub: null };
+
+const packProductKey = (productId, sizeId) => `${productId}::${sizeId}`;
+function parseCartKey(key) {
+  const sep = key.indexOf('::');
+  return sep === -1 ? { id: key, size: null } : { id: key.slice(0, sep), size: key.slice(sep + 2) };
+}
+/** The catalog item + resolved unit price for one cart line, or null if it no longer exists. */
+function resolveCartLine(key) {
+  const { id, size } = parseCartKey(key);
+  const item = ITEMS.get(id);
+  if (!item) return null;
+  return size ? { item, size, unitPrice: priceForSize(item.price, size) } : { item, size: null, unitPrice: item.price };
+}
+
+/* ==========================================================================
+   5. THEME (light / dark)
+   ========================================================================== */
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('themeToggleBtn').textContent = dark ? '☀️' : '🌙';
+}
+
+function initTheme() {
+  const saved = store.get(CFG.themeKey);
+  const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved === 'dark' || saved === 'light' ? saved : (systemDark ? 'dark' : 'light')); // whitelist stored value
+  $('themeToggleBtn').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    store.set(CFG.themeKey, next);
+  });
+}
+
+/* ==========================================================================
+   6. DRAWERS — one open at a time, Esc / scrim / × to close, focus restored
+   ========================================================================== */
+const scrim = $('scrim');
+let activeDrawer = null;
+let returnFocusTo = null;
+
+function openDrawer(id) {
+  if (activeDrawer === id) return;
+  closeDrawer();
+  activeDrawer = id;
+  returnFocusTo = document.activeElement;
+  $(id).classList.add('open');
+  scrim.classList.add('open');
+  document.body.classList.add('locked');
+  $(id).focus({ preventScroll: true });
+}
+
+function closeDrawer() {
+  if (!activeDrawer) return;
+  $(activeDrawer).classList.remove('open');
+  scrim.classList.remove('open');
+  document.body.classList.remove('locked');
+  if (activeDrawer === 'cartDrawer') {
+    showPanel('cart');                                           // always reopen on the cart, not checkout
+    if (!$('checkoutConfirm').hidden) resetCheckout();            // start fresh after a completed order
+  }
+  if (returnFocusTo && returnFocusTo.focus) returnFocusTo.focus({ preventScroll: true });
+  activeDrawer = null;
+}
+
+/** Switch the cart drawer between its two panels. */
+function showPanel(name) {
+  $('cartPanel').hidden = name !== 'cart';
+  $('checkoutPanel').hidden = name !== 'checkout';
+}
+
+/* ==========================================================================
+   7. CATALOG — category menu, filtering, product grid
+   ========================================================================== */
+function buildMenu() {
+  const frag = document.createDocumentFragment();
+  const leaf = (label, category, sub) =>
+    el('button', { class: 'menu-row', type: 'button', 'data-cat': category, 'data-sub': sub, text: label });
+  const item = (...kids) => el('li', { class: 'menu-item' }, ...kids);
+
+  frag.append(item(leaf('All stickers', 'All')));
+  for (const cat of CATEGORY_TREE) {
+    if (!cat.subs) { frag.append(item(leaf(cat.name, cat.name))); continue; }
+    const sublist = el('ul', { class: 'submenu' },
+      el('li', {}, el('button', { type: 'button', 'data-cat': cat.name, text: `All ${cat.name}` })),
+      ...cat.subs.map((sub) => el('li', {}, el('button', { type: 'button', 'data-cat': cat.name, 'data-sub': sub, text: sub }))));
+    frag.append(item(
+      el('button', { class: 'menu-row', type: 'button', 'data-toggle': '', 'aria-expanded': 'false', text: cat.name },
+        el('span', { class: 'chevron', 'aria-hidden': 'true', text: '▾' })),
+      sublist));
+  }
+  $('menuList').replaceChildren(frag);
+}
+
+function setFilter(category, sub) {
+  filter.category = category;
+  filter.sub = sub;
+  $('menuList').querySelectorAll('[data-cat]').forEach((btn) =>
+    btn.classList.toggle('leaf-active', btn.dataset.cat === category && (btn.dataset.sub || null) === sub));
+  renderGrid();
+}
+
+let searchTerm = '';
+function matchesSearch(item, term) {
+  const haystack = [item.name, item.tag, item.category, item.sub, ...(item.tags || [])].filter(Boolean).join(' ').toLowerCase();
+  return haystack.includes(term);
+}
+function visibleItems() {
+  const term = searchTerm.trim().toLowerCase();
+  if (term) return PRODUCTS.filter((p) => matchesSearch(p, term));
+  const { category, sub } = filter;
+  if (category === 'All') return PRODUCTS;
+  if (category === 'Packages') return PACKAGES;
+  return PRODUCTS.filter((p) => p.category === category && (!sub || p.sub === sub));
+}
+
+/** A sticker's picture: an uploaded photo when the admin added one, else the emoji-on-color placeholder. */
+function artNode(item, className) {
+  return item.imageUrl
+    ? el('div', { class: className }, el('img', { src: item.imageUrl, alt: '', loading: 'lazy' }))
+    : el('div', { class: className, style: `background:${safeColor(item.bg)}`, 'aria-hidden': 'true', text: item.emoji || '🏷️' });
+}
+
+/** Cards are built once and cached; filtering only re-attaches existing nodes.
+ *  The cache is cleared wholesale whenever the catalog changes (see rebuildItems callers). */
+const cardCache = new Map();
+function getCard(item) {
+  let card = cardCache.get(item.id);
+  if (!card) {
+    const isPackage = Boolean(item.count);
+    card = el('article', { class: 'sticker-card' },
+      artNode(item, 'sticker-art'),
+      el('p', { class: 'sticker-name', text: item.name }),
+      el('p', { class: 'sticker-tag', text: item.tag }),
+      el('div', { class: 'sticker-row' },
+        el('span', { class: 'price', text: fmt(toMillimes(item.price)) }),
+        isPackage
+          ? el('button', { class: 'add-btn', type: 'button', 'data-id': item.id, 'aria-label': `Add ${item.name} to cart`, text: '+' })
+          : el('button', { class: 'add-btn', type: 'button', 'data-detail': item.id, 'aria-label': `Choose a size for ${item.name}`, text: '+' })));
+    cardCache.set(item.id, card);
+  }
+  return card;
+}
+
+/* ---- sticker detail drawer: pick a size, then add that size to the cart -- */
+let detailProduct = null;
+let detailSize = DEFAULT_SIZE_ID;
+function openDetail(productId) {
+  const item = ITEMS.get(productId);
+  if (!item || item.count) return; // packages aren't sized
+  detailProduct = item;
+  detailSize = DEFAULT_SIZE_ID;
+  renderDetail();
+  openDrawer('detailDrawer');
+}
+function renderDetail() {
+  if (!detailProduct) return;
+  $('detailArt').replaceChildren(artNode(detailProduct, 'detail-art'));
+  $('detailName').textContent = detailProduct.name;
+  $('detailTag').textContent = detailProduct.tag || '';
+  $('detailSizes').replaceChildren(...STICKER_SIZES.map((size) =>
+    el('button', { class: 'size-pill' + (size.id === detailSize ? ' active' : ''), type: 'button', 'data-size': size.id },
+      el('span', { class: 'size-label', text: size.label }),
+      el('span', { class: 'size-price', text: fmt(toMillimes(priceForSize(detailProduct.price, size.id))) }))));
+  $('detailPrice').textContent = fmt(toMillimes(priceForSize(detailProduct.price, detailSize)));
+}
+function initDetail() {
+  $('detailSizes').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-size]');
+    if (!btn) return;
+    detailSize = btn.dataset.size;
+    renderDetail();
+  });
+  $('detailAddBtn').addEventListener('click', () => {
+    if (!detailProduct) return;
+    changeQty(packProductKey(detailProduct.id, detailSize), 1);
+    closeDrawer();
+    openDrawer('cartDrawer');
+  });
+}
+
+function renderGrid() {
+  $('productGrid').replaceChildren(...visibleItems().map(getCard));
+  const term = searchTerm.trim();
+  $('activeFilterName').textContent = term ? `Search: "${term}"` : (filter.sub ? `${filter.category} — ${filter.sub}` : filter.category);
+}
+
+/* ==========================================================================
+   8. CART — state changes, persistence, rendering
+   ========================================================================== */
+/** Restore the cart from storage, trusting nothing: known keys only, integer quantities 1..maxQty. */
+function loadCart() {
+  try {
+    const saved = JSON.parse(store.get(CFG.cartKey) || '{}');
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return;
+    for (const [key, qty] of Object.entries(saved)) {
+      const n = Math.floor(Number(qty));
+      if (resolveCartLine(key) && n > 0) cart[key] = Math.min(n, CFG.maxQty);
+    }
+  } catch { /* corrupt data → start with an empty cart */ }
+}
+
+function changeQty(key, delta) {
+  if (!resolveCartLine(key)) return;                             // ignore anything not in the catalog
+  const qty = Math.min(CFG.maxQty, (cart[key] || 0) + delta);
+  if (qty > 0) cart[key] = qty; else delete cart[key];
+  commitCart();
+}
+
+function removeItem(key) { delete cart[key]; commitCart(); }
+
+function commitCart() {
+  store.set(CFG.cartKey, JSON.stringify(cart));
+  renderCart();
+}
+
+function buildCartRow(key, qty) {
+  const line = resolveCartLine(key);
+  if (!line) return null;
+  const { item, size, unitPrice } = line;
+  const lineTotal = toMillimes(unitPrice) * qty;
+  const meta = item.count
+    ? `Bundle of ${item.count} · ${item.tag}`
+    : [size ? findSize(size).label : null, item.category, item.sub, item.tag].filter(Boolean).join(' · ');
+  const qtyBtn = (op, label, text) => el('button', { type: 'button', 'data-op': op, 'data-key': key, 'aria-label': label, text });
+
+  const node = el('div', { class: 'cart-item' },
+    artNode(item, 'thumb'),
+    el('div', { class: 'info' },
+      el('p', { text: item.name }),
+      el('span', { class: 'ci-meta', text: `${meta} · ${fmt(toMillimes(unitPrice))} each` }),
+      el('div', { class: 'ci-row' },
+        el('div', { class: 'qty-controls' },
+          qtyBtn('minus', 'Decrease quantity', '−'), el('span', { text: qty }), qtyBtn('plus', 'Increase quantity', '+')),
+        el('span', { class: 'ci-line-total', text: fmt(lineTotal) }))),
+    el('button', { class: 'remove-btn', type: 'button', 'data-op': 'remove', 'data-key': key, 'aria-label': `Remove ${item.name} from cart`, text: '🗑' }));
+  return { node, lineTotal, qty };
+}
+
+function renderCart() {
+  const keys = Object.keys(cart);
+  let units = 0;
+  let total = 0;                                                // in millimes
+  const frag = document.createDocumentFragment();
+
+  if (!keys.length) {
+    frag.append(el('div', { class: 'empty-cart', text: 'Your cart is empty. Add a sticker to get started.' }));
+  } else {
+    const rows = [];
+    for (const key of keys) {
+      const built = buildCartRow(key, cart[key]);
+      if (!built) continue;
+      rows.push(built.node);
+      units += built.qty;
+      total += built.lineTotal;
+    }
+    frag.append(
+      el('div', { class: 'cart-summary' },
+        el('span', { text: `${rows.length} line${rows.length === 1 ? '' : 's'}` }),
+        el('span', { text: `${units} item${units === 1 ? '' : 's'} total` })),
+      ...rows);
+  }
+
+  $('cartBody').replaceChildren(frag);
+  $('subtotalAmt').textContent = fmt(total);
+  $('checkoutTotal').textContent = fmt(total);
+  $('cartCount').textContent = units;
+  $('checkoutBtn').disabled = units === 0;
+}
+
+/* ==========================================================================
+   9. CHECKOUT — governorate/city selects, validation, submit
+   ========================================================================== */
+/** Strip control characters, collapse whitespace, trim and cap length. */
+const clean = (s, max) => s.replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+const citiesOf = (state) => (Object.hasOwn(TUNISIA_STATES, state) ? TUNISIA_STATES[state] : []);
+
+/** One entry per required field: max length + a function returning an error message ('' = valid). */
+const FIELDS = {
+  fName:  { max: 80,  check: (v) => (v.length >= 2 ? '' : 'Please enter your full name.') },
+  fPhone: { max: 20,  check: (v) => (/^\d{8}$/.test(v.replace(/[\s.\-()]/g, '').replace(/^(\+216|00216)/, '')) ? '' : 'Enter a valid 8-digit Tunisian phone number.') },
+  fEmail: { max: 254, check: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a valid email address.') },
+  fState: { max: 40,  check: (v) => (Object.hasOwn(TUNISIA_STATES, v) ? '' : 'Please choose your state.') },
+  fCity:  { max: 60,  check: (v) => (citiesOf($('fState').value).includes(v) ? '' : 'Please choose your city.') },
+  fAddr:  { max: 200, check: (v) => (v.length >= 5 ? '' : 'Please enter your street address.') },
+};
+
+function validateField(id) {
+  const input = $(id);
+  const message = FIELDS[id].check(clean(input.value, FIELDS[id].max));
+  input.closest('.field').classList.toggle('invalid', Boolean(message));
+  input.setAttribute('aria-invalid', String(Boolean(message)));
+  $('err-' + id).textContent = message;
+  return !message;
+}
+
+function fillSelect(select, values, placeholder) {
+  const frag = document.createDocumentFragment();
+  frag.append(el('option', { value: '', text: placeholder }), ...values.map((v) => el('option', { value: v, text: v })));
+  select.replaceChildren(frag);
+}
+
+function initCheckout() {
+  fillSelect($('fState'), Object.keys(TUNISIA_STATES), 'Select a state…');
+
+  // Picking a state fills the city list with that state's delegations
+  $('fState').addEventListener('change', () => {
+    const cities = citiesOf($('fState').value);
+    fillSelect($('fCity'), cities, cities.length ? 'Select a city…' : 'Select a state first…');
+    $('fCity').disabled = !cities.length;
+  });
+
+  // Validate on blur; once a field is flagged, re-check live while the user fixes it
+  for (const id of Object.keys(FIELDS)) {
+    const input = $(id);
+    const recheck = () => { if (input.closest('.field').classList.contains('invalid')) validateField(id); };
+    input.addEventListener('blur', () => validateField(id));
+    input.addEventListener('input', recheck);
+    input.addEventListener('change', recheck);
+  }
+
+  let submitting = false;                                       // guards against double-clicks
+  $('placeOrderBtn').addEventListener('click', async () => {
+    if (submitting) return;
+    let firstInvalid = null;
+    for (const id of Object.keys(FIELDS)) if (!validateField(id) && !firstInvalid) firstInvalid = $(id);
+    if (firstInvalid) { firstInvalid.focus(); return; }
+    if (!Object.keys(cart).length) return;
+
+    submitting = true;
+    $('placeOrderBtn').disabled = true;
+    $('submitError').hidden = true;
+    try {
+      await submitOrder();
+    } catch (err) {
+      // e.g. localStorage is full or blocked (private browsing) — let the customer retry
+      $('submitError').textContent = 'Sorry, we could not save your order. Please try again in a moment.';
+      $('submitError').hidden = false;
+      submitting = false;
+      $('placeOrderBtn').disabled = false;
+    }
+  });
+
+  $('continueShoppingBtn').addEventListener('click', () => {
+    resetCheckout();
+    closeDrawer();
+  });
+}
+
+/** Build the order document, save it, then show the confirmation view and empty the cart. */
+async function submitOrder() {
+  const customer = {
+    name: clean($('fName').value, FIELDS.fName.max),
+    phone: clean($('fPhone').value, FIELDS.fPhone.max),
+    email: clean($('fEmail').value, FIELDS.fEmail.max),
+    state: $('fState').value,
+    city: $('fCity').value,
+    address: clean($('fAddr').value, FIELDS.fAddr.max),
+  };
+  const items = Object.entries(cart).map(([key, qty]) => {
+    const { item, size, unitPrice } = resolveCartLine(key);
+    const line = { id: item.id, name: item.name, qty, unitPrice, lineTotal: Math.round(unitPrice * qty * 1000) / 1000 };
+    if (size) line.size = size;
+    return line;
+  });
+  const totalMillimes = items.reduce((sum, it) => sum + toMillimes(it.unitPrice) * it.qty, 0);
+  const order = {
+    customer,
+    items,
+    totalMillimes,
+    currency: CFG.currency,
+    payment: 'cash_on_delivery',
+    status: 'pending',
+    createdAt: Date.now(),
+  };
+
+  order.id = newId('order');
+  const orders = loadOrdersFromStorage();
+  orders.push(order);
+  store.set(ORDERS_KEY, JSON.stringify(orders));
+
+  Object.keys(cart).forEach((key) => delete cart[key]); // clear cart only after a confirmed save
+  commitCart();
+  showConfirmation(customer.name, order.id);
+}
+function loadOrdersFromStorage() {
+  try {
+    const saved = JSON.parse(store.get(ORDERS_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+
+function showConfirmation(name, orderId) {
+  $('confirmName').textContent = name ? `, ${name}` : '';
+  $('confirmRef').textContent = `Order ref: ${orderId}`;
+  $('checkoutForm').hidden = true;
+  $('checkoutConfirm').hidden = false;
+  $('checkoutFormFoot').hidden = true;
+  $('checkoutConfirmFoot').hidden = false;
+}
+
+/** Restore the checkout drawer to a blank order form (called after "Continue shopping" or on close). */
+function resetCheckout() {
+  $('checkoutForm').hidden = false;
+  $('checkoutConfirm').hidden = true;
+  $('checkoutFormFoot').hidden = false;
+  $('checkoutConfirmFoot').hidden = true;
+  $('submitError').hidden = true;
+  $('placeOrderBtn').disabled = false;
+  for (const id of Object.keys(FIELDS)) {
+    const input = $(id);
+    input.value = '';
+    input.closest('.field').classList.remove('invalid');
+    $('err-' + id).textContent = '';
+  }
+  $('fCity').disabled = true;
+  fillSelect($('fCity'), [], 'Select a state first…');
+}
+
+/* ==========================================================================
+   10. EVENT WIRING + INIT
+   ========================================================================== */
+function bindEvents() {
+  $('menuOpenBtn').addEventListener('click', () => openDrawer('menuDrawer'));
+  $('cartOpenBtn').addEventListener('click', () => openDrawer('cartDrawer'));
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeDrawer(); });
+
+  $('checkoutBtn').addEventListener('click', () => showPanel('checkout'));
+  $('backToCartBtn').addEventListener('click', () => showPanel('cart'));
+
+  // Typing a search term overrides the category filter until the box is cleared.
+  // Debounced so fast typing re-renders the grid once, not on every keystroke.
+  let searchDebounce;
+  $('searchInput').addEventListener('input', () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      searchTerm = $('searchInput').value;
+      renderGrid();
+    }, 150);
+  });
+
+  // Event delegation: one listener per container instead of one per button
+  $('productGrid').addEventListener('click', (e) => {
+    const detailBtn = e.target.closest('[data-detail]');
+    if (detailBtn) { openDetail(detailBtn.dataset.detail); return; }
+    const addBtn = e.target.closest('.add-btn[data-id]');
+    if (addBtn) { changeQty(addBtn.dataset.id, 1); openDrawer('cartDrawer'); }
+  });
+
+  $('cartBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-op]');
+    if (!btn) return;
+    const { op, key } = btn.dataset;
+    if (op === 'plus') changeQty(key, 1);
+    else if (op === 'minus') changeQty(key, -1);
+    else if (op === 'remove') removeItem(key);
+  });
+
+  $('menuList').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.hasAttribute('data-toggle')) {                      // category with subcategories → expand / collapse
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      btn.classList.toggle('expanded', open);
+      btn.parentElement.querySelector('.submenu').classList.toggle('open', open);
+      return;
+    }
+    setFilter(btn.dataset.cat, btn.dataset.sub || null);
+    closeDrawer();
+  });
+}
+
+/* ==========================================================================
+   11. CATALOG STORAGE + ADMIN DASHBOARD
+   This file is fully self-contained: the catalog, orders, and uploaded
+   photos all live in THIS BROWSER's localStorage — nothing calls out to
+   Claude or any server. That's what makes it exportable: download this
+   one file, open it anywhere (or host it as a static file), and it works
+   exactly the same. The trade-off is that storage is per-browser, not
+   shared: admin edits made here don't appear for someone opening their
+   own copy of the file in a different browser — there's no live backend
+   to synchronize through. Photos are resized and compressed client-side
+   before saving, since localStorage has a small (~5–10 MB) quota.
+   ========================================================================== */
+const newId = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const PALETTE = ['#BFE3F5', '#FFD6D6', '#F5E3B3', '#D6EBC4', '#D6D9F5', '#F5D6E3', '#E8E3D6', '#FDE2C8', '#E3D6F5', '#F0E3D6', '#D6E9F5', '#F5DCC8', '#FCE4EC', '#D6DDE9', '#DCE9D6', '#EAD6E9'];
+const pickColor = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
+const CATALOG_KEY = 'iconic_catalog_v1';
+const ORDERS_KEY = 'iconic_orders_v1';
+
+/** First run in this browser: seed localStorage from the built-in catalog.
+ *  Every later load reads whatever's actually stored, including admin edits. */
+function loadCatalogFromStorage() {
+  try {
+    const saved = JSON.parse(store.get(CATALOG_KEY) || 'null');
+    if (saved && Array.isArray(saved.products) && Array.isArray(saved.packages) && Array.isArray(saved.categories)) {
+      PRODUCTS = saved.products;
+      PACKAGES = saved.packages;
+      CATEGORY_TREE = saved.categories;
+      return;
+    }
+  } catch { /* corrupt data — fall through to reseed */ }
+  PRODUCTS = SEED_PRODUCTS.map((p) => ({ ...p }));
+  PACKAGES = SEED_PACKAGES.map((p) => ({ ...p }));
+  CATEGORY_TREE = SEED_CATEGORY_TREE.map((c) => ({ ...c }));
+  saveCatalogToStorage();
+}
+function saveCatalogToStorage() {
+  store.set(CATALOG_KEY, JSON.stringify({ products: PRODUCTS, packages: PACKAGES, categories: CATEGORY_TREE }));
+}
+
+/** Re-derive everything that depends on the catalog after any write. */
+function refreshCatalog() {
+  rebuildItems();
+  cardCache.clear();
+  let cartChanged = false;
+  for (const key of Object.keys(cart)) if (!resolveCartLine(key)) { delete cart[key]; cartChanged = true; }
+  buildMenu();
+  setFilter(CATEGORY_TREE.some((c) => c.name === filter.category) || filter.category === 'All' || filter.category === 'Packages' ? filter.category : 'All', filter.sub);
+  if (cartChanged) commitCart(); else renderCart();
+  renderAdminLists();
+}
+/** Every admin write follows the same shape: mutate, persist, refresh. */
+function commitCatalog() { saveCatalogToStorage(); refreshCatalog(); }
+
+/* ---- admin: writes ------------------------------------------------------ */
+async function addCategory(name, subsRaw) {
+  requireUnlocked();
+  name = clean(name, 30);
+  if (!name) throw new Error('Category name is required.');
+  if (CATEGORY_TREE.some((c) => c.name === name)) throw new Error('A category with that name already exists.');
+  const subs = subsRaw.split(',').map((s) => clean(s, 30)).filter(Boolean);
+  CATEGORY_TREE = [...CATEGORY_TREE, subs.length ? { name, subs } : { name }];
+  commitCatalog();
+}
+
+/** Renaming a category (or subcategory) also updates every sticker filed under the old name. */
+async function renameCategory(oldName, newNameRaw) {
+  requireUnlocked();
+  const newName = clean(newNameRaw, 30);
+  if (!newName || newName === oldName) return;
+  if (CATEGORY_TREE.some((c) => c.name === newName)) throw new Error('A category with that name already exists.');
+  CATEGORY_TREE = CATEGORY_TREE.map((c) => (c.name === oldName ? { ...c, name: newName } : c));
+  PRODUCTS = PRODUCTS.map((p) => (p.category === oldName ? { ...p, category: newName } : p));
+  commitCatalog();
+}
+async function renameSub(catName, oldSub, newSubRaw) {
+  requireUnlocked();
+  const newSub = clean(newSubRaw, 30);
+  if (!newSub || newSub === oldSub) return;
+  const parent = CATEGORY_TREE.find((c) => c.name === catName);
+  if (parent && parent.subs && parent.subs.includes(newSub)) throw new Error('That subcategory already exists.');
+  CATEGORY_TREE = CATEGORY_TREE.map((c) =>
+    c.name === catName && c.subs ? { ...c, subs: c.subs.map((s) => (s === oldSub ? newSub : s)) } : c);
+  PRODUCTS = PRODUCTS.map((p) => (p.category === catName && p.sub === oldSub ? { ...p, sub: newSub } : p));
+  commitCatalog();
+}
+async function deleteCategory(name) {
+  requireUnlocked();
+  CATEGORY_TREE = CATEGORY_TREE.filter((c) => c.name !== name);
+  commitCatalog();
+}
+async function deleteSub(catName, sub) {
+  requireUnlocked();
+  CATEGORY_TREE = CATEGORY_TREE.map((c) => {
+    if (c.name !== catName) return c;
+    const subs = (c.subs || []).filter((s) => s !== sub);
+    return subs.length ? { ...c, subs } : { name: c.name };
+  });
+  commitCatalog();
+}
+
+/** Reject bad uploads up front — wrong type or implausibly large. */
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8 MB of SOURCE file; the stored copy ends up far smaller (see resizePhoto)
+function validatePhoto(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  if (file.size > MAX_PHOTO_BYTES) throw new Error('That image is too large — please use one under 8 MB.');
+}
+/** Downscale + re-encode a photo client-side before it's stored, so a
+ *  handful of sticker photos don't blow through localStorage's small
+ *  quota. 480px on the long edge, WebP, is plenty for a sticker thumbnail. */
+function resizePhoto(file, maxDim = 480, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read that file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Could not read that image.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/webp', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addProduct(fields, file) {
+  requireUnlocked();
+  if (file) validatePhoto(file);
+  const doc = { id: newId('p'), name: fields.name, tag: fields.tag, price: fields.price, emoji: fields.emoji || '🏷️', bg: pickColor(), category: fields.category };
+  if (fields.sub) doc.sub = fields.sub;
+  if (file) doc.imageUrl = await resizePhoto(file);
+  PRODUCTS = [...PRODUCTS, doc];
+  commitCatalog();
+}
+async function updateProduct(id, fields) {
+  requireUnlocked();
+  PRODUCTS = PRODUCTS.map((p) => (p.id === id ? { ...p, ...fields } : p));
+  commitCatalog();
+}
+async function deleteProduct(id) {
+  requireUnlocked();
+  PRODUCTS = PRODUCTS.filter((p) => p.id !== id);
+  commitCatalog();
+}
+async function uploadProductPhoto(id, file) {
+  requireUnlocked();
+  validatePhoto(file);
+  const imageUrl = await resizePhoto(file);
+  updateProduct(id, { imageUrl });
+}
+
+async function addPackage(fields, file) {
+  requireUnlocked();
+  if (file) validatePhoto(file);
+  const doc = { id: newId('pack'), name: fields.name, tag: fields.tag, price: fields.price, count: fields.count, emoji: fields.emoji || '📦', bg: pickColor() };
+  if (file) doc.imageUrl = await resizePhoto(file);
+  PACKAGES = [...PACKAGES, doc];
+  commitCatalog();
+}
+async function updatePackage(id, fields) {
+  requireUnlocked();
+  PACKAGES = PACKAGES.map((p) => (p.id === id ? { ...p, ...fields } : p));
+  commitCatalog();
+}
+async function deletePackage(id) {
+  requireUnlocked();
+  PACKAGES = PACKAGES.filter((p) => p.id !== id);
+  commitCatalog();
+}
+async function uploadPackagePhoto(id, file) {
+  requireUnlocked();
+  validatePhoto(file);
+  const imageUrl = await resizePhoto(file);
+  updatePackage(id, { imageUrl });
+}
+
+/* ---- admin: rendering ---------------------------------------------------- */
+function adminStatus(message, isError) {
+  const box = $('adminStatus');
+  box.textContent = message;
+  box.classList.toggle('error', Boolean(isError));
+}
+/** Run an admin write, report failure, never let one bad write break the dashboard. */
+async function guard(promise, okMessage) {
+  try { await promise; if (okMessage) adminStatus(okMessage); }
+  catch (err) { adminStatus((err && err.message) || 'Something went wrong — please try again.', true); }
+}
+
+/** Delete buttons need a confirm step, but native confirm()/prompt() dialogs are
+ *  blocked inside this sandboxed page and would silently do nothing — so a first
+ *  click arms the button (turns red, asks "Sure?") and a second click within a
+ *  few seconds runs the action. Any other click, or 4s of inaction, disarms it. */
+function armThenConfirm(btn, action) {
+  if (btn.dataset.armed === '1') {
+    clearTimeout(btn._armTimer);
+    disarm(btn);
+    action();
+    return;
+  }
+  document.querySelectorAll('[data-armed="1"]').forEach((b) => b !== btn && disarm(b)); // only one armed at a time
+  btn.dataset.armed = '1';
+  btn.dataset.label = btn.textContent;
+  btn.textContent = 'Sure?';
+  btn.classList.add('confirming');
+  btn._armTimer = setTimeout(() => disarm(btn), 4000);
+}
+function disarm(btn) {
+  btn.dataset.armed = '';
+  if (btn.dataset.label) btn.textContent = btn.dataset.label;
+  btn.classList.remove('confirming');
+}
+
+function subChip(catName, sub) {
+  return el('span', { class: 'admin-sub-chip' },
+    el('span', { text: sub }),
+    el('button', { type: 'button', 'data-edit-sub': `${catName}|${sub}`, 'aria-label': `Rename ${sub}`, text: '✏️' }),
+    el('button', { type: 'button', 'data-del-sub': `${catName}|${sub}`, 'aria-label': `Delete ${sub}`, text: '×' }));
+}
+/** Swap a chip's label for a text input + save button (no native prompt() — same sandbox limit as confirm()). */
+function toggleSubEdit(editBtn) {
+  const chip = editBtn.closest('.admin-sub-chip');
+  const label = chip.querySelector('span');
+  const input = el('input', { class: 'admin-sub-input', type: 'text', value: label.textContent, maxlength: 30 });
+  chip.replaceChild(input, label);
+  editBtn.textContent = '💾';
+  editBtn.setAttribute('data-save-sub', editBtn.dataset.editSub);
+  editBtn.removeAttribute('data-edit-sub');
+  input.focus();
+  input.select();
+}
+
+function renderAdminCategories() {
+  $('categoryList').replaceChildren(...CATEGORY_TREE.map((cat) => {
+    const nameInput = el('input', { class: 'admin-name-input', type: 'text', value: cat.name, maxlength: 30 });
+    const row = el('li', {},
+      el('div', { class: 'admin-row' },
+        el('div', { class: 'admin-row-info' }, nameInput),
+        el('div', { class: 'admin-row-actions' },
+          el('button', { class: 'admin-icon-btn', type: 'button', 'data-save-cat': cat.name, 'aria-label': `Save name for ${cat.name}`, text: '💾' }),
+          el('button', { class: 'admin-icon-btn', type: 'button', 'data-del-cat': cat.name, 'aria-label': `Delete ${cat.name}`, text: '🗑' }))));
+    if (cat.subs && cat.subs.length) {
+      row.append(el('div', { class: 'admin-subs' }, ...cat.subs.map((s) => subChip(cat.name, s))));
+    }
+    return row;
+  }));
+}
+
+function sizePreview(basePrice) {
+  return el('div', { class: 'admin-size-preview' }, ...STICKER_SIZES.map((size) =>
+    el('span', {}, `${size.label}: ${fmt(toMillimes(priceForSize(basePrice, size.id)))}`)));
+}
+function adminItemRow(item, delAttr, extraLabel, opts = {}) {
+  const nameInput = el('input', { class: 'admin-name-input', type: 'text', value: item.name, maxlength: 60 });
+  const priceInput = el('input', { class: 'admin-price-input', type: 'number', step: '0.001', min: '0', value: item.price });
+  const photoInput = el('input', { type: 'file', accept: 'image/*', class: 'admin-photo-input', hidden: true, 'data-id': item.id });
+  const preview = opts.withSizePreview ? sizePreview(item.price) : null;
+  if (preview) priceInput.addEventListener('input', () => {
+    const val = Number(priceInput.value);
+    preview.replaceWith(sizePreview(Number.isFinite(val) ? val : 0));
+  });
+  const row = el('li', {},
+    el('div', { class: 'admin-row' },
+      artNode(item, 'admin-thumb'),
+      el('div', { class: 'admin-row-info' }, nameInput, el('span', { text: extraLabel })),
+      el('div', { class: 'admin-row-actions' },
+        priceInput,
+        el('button', { class: 'admin-icon-btn', type: 'button', 'data-save-item': item.id, 'aria-label': `Save changes to ${item.name}`, text: '💾' }),
+        el('button', { class: 'admin-icon-btn', type: 'button', 'data-upload': item.id, 'aria-label': `Upload photo for ${item.name}`, text: '📷' }),
+        el('button', { class: 'admin-icon-btn', type: 'button', [delAttr]: item.id, 'aria-label': `Delete ${item.name}`, text: '🗑' })),
+      photoInput));
+  if (preview) row.append(preview);
+  return row;
+}
+function renderAdminStickers() {
+  $('stickerList').replaceChildren(...PRODUCTS.map((p) =>
+    adminItemRow(p, 'data-del-product', [p.category, p.sub].filter(Boolean).join(' · '), { withSizePreview: true })));
+}
+function renderAdminPackages() {
+  $('packageList').replaceChildren(...PACKAGES.map((p) => adminItemRow(p, 'data-del-package', `Bundle of ${p.count}`)));
+}
+function populateCategorySelects() {
+  const current = $('skCategory').value;
+  fillSelect($('skCategory'), CATEGORY_TREE.map((c) => c.name), 'Choose category…');
+  if (CATEGORY_TREE.some((c) => c.name === current)) $('skCategory').value = current;
+  const cat = CATEGORY_TREE.find((c) => c.name === $('skCategory').value);
+  fillSelect($('skSub'), (cat && cat.subs) || [], 'No subcategory');
+}
+function renderAdminLists() {
+  renderAdminCategories();
+  renderAdminStickers();
+  renderAdminPackages();
+  populateCategorySelects();
+}
+
+/* ---- admin: access-code gate ----------------------------------------------
+   The ⚙️ button is always visible, but opening the dashboard needs this
+   shop's access code. Only a salted PBKDF2 hash of the code lives in this
+   file — never the code itself, and not a plain fast hash either: PBKDF2
+   with 200,000 rounds is deliberately slow, so even someone who copies
+   this hash out of the page source can't cheaply brute-force it offline
+   the way they could against a single SHA-256 pass.
+   adminUnlocked is a variable private to this IIFE — there is no global
+   `window.adminUnlocked` a console command could just flip to true.
+   And critically, every admin write function below (addCategory,
+   deleteProduct, etc.) checks adminUnlocked itself before touching
+   anything — the gate isn't just "hide the drawer with CSS": even if
+   someone pries the admin drawer open with dev tools and submits its
+   forms directly, the underlying writes still refuse to run. None of
+   this is server-enforced (it can't be, from a page running entirely in
+   the browser) — it stops casual and moderately determined access, not
+   someone willing to set breakpoints and read this file's own logic. */
+/* DEMO build: the admin code is "slapz-demo". Replace the salt and hash below before using this for a real shop. */
+const ADMIN_CODE_SALT = 'a71faa68a31b60a5aa838aecfb5b542f';
+const ADMIN_CODE_ITERATIONS = 200000;
+const ADMIN_CODE_HASH = 'cb0dee10d88fd9971aa9a4245cb2bdafd2dfb718b091395b6b3478bd1b216164';
+let adminUnlocked = false;
+let authCooldownUntil = 0;
+
+/** Every admin write passes through this first — the real enforcement
+ *  point, independent of whether the dashboard UI is visible. */
+function requireUnlocked() {
+  if (!adminUnlocked) throw new Error('Not authenticated.');
+}
+
+const hexToBytes = (hex) => new Uint8Array(hex.match(/.{2}/g).map((b) => parseInt(b, 16)));
+async function pbkdf2Hex(text, saltHex, iterations) {
+  const keyMaterial = await crypto.subtle.importKey('raw', new TextEncoder().encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: hexToBytes(saltHex), iterations, hash: 'SHA-256' }, keyMaterial, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function handleAdminOpen() {
+  if (adminUnlocked) { openDrawer('adminDrawer'); return; }
+  $('authCode').value = '';
+  $('authError').hidden = true;
+  openDrawer('authDrawer');
+}
+
+function initAuthGate() {
+  const submit = async () => {
+    const remaining = Math.ceil((authCooldownUntil - Date.now()) / 1000);
+    if (remaining > 0) { showAuthError(`Too many attempts — wait ${remaining}s and try again.`); return; }
+
+    const btn = $('authConfirmBtn');
+    const originalLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Checking…'; // PBKDF2's 200,000 rounds take a moment — avoid looking frozen
+
+    const hash = await pbkdf2Hex($('authCode').value, ADMIN_CODE_SALT, ADMIN_CODE_ITERATIONS);
+
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+
+    if (hash !== ADMIN_CODE_HASH) {
+      authCooldownUntil = Date.now() + 3000; // slow down guessing without blocking a genuine typo forever
+      showAuthError('Incorrect code. Try again.');
+      $('authCode').value = '';
+      $('authCode').focus();
+      return;
+    }
+    adminUnlocked = true;
+    authCooldownUntil = 0;
+    renderAdminLists(); // only populate the dashboard's lists and forms now that the code is verified
+    closeDrawer();
+    openDrawer('adminDrawer');
+  };
+  function showAuthError(message) { $('authError').textContent = message; $('authError').hidden = false; }
+
+  $('authConfirmBtn').addEventListener('click', submit);
+  $('authCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+}
+
+
+/* ---- admin: wiring -------------------------------------------------------- */
+function initAdmin() {
+  $('adminOpenBtn').hidden = false;
+  $('adminOpenBtn').addEventListener('click', handleAdminOpen);
+  initAuthGate();
+
+  $('adminTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.admin-tab');
+    if (!btn) return;
+    document.querySelectorAll('.admin-tab').forEach((b) => b.classList.toggle('active', b === btn));
+    const panels = { categories: 'adminCategories', stickers: 'adminStickers', packages: 'adminPackages' };
+    for (const [tab, panelId] of Object.entries(panels)) $(panelId).hidden = tab !== btn.dataset.tab;
+  });
+
+  $('skCategory').addEventListener('change', () => {
+    const cat = CATEGORY_TREE.find((c) => c.name === $('skCategory').value);
+    fillSelect($('skSub'), (cat && cat.subs) || [], 'No subcategory');
+  });
+
+  $('categoryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    guard(addCategory($('catName').value, $('catSubs').value), 'Category added.');
+    e.target.reset();
+  });
+  $('categoryList').addEventListener('click', (e) => {
+    const saveCat = e.target.closest('[data-save-cat]');
+    if (saveCat) {
+      const newName = saveCat.closest('li').querySelector('.admin-name-input').value;
+      guard(renameCategory(saveCat.dataset.saveCat, newName), 'Category renamed.');
+      return;
+    }
+    const delCat = e.target.closest('[data-del-cat]');
+    if (delCat) { armThenConfirm(delCat, () => guard(deleteCategory(delCat.dataset.delCat), 'Category deleted.')); return; }
+
+    const editSub = e.target.closest('[data-edit-sub]');
+    if (editSub) { toggleSubEdit(editSub); return; }
+    const saveSub = e.target.closest('[data-save-sub]');
+    if (saveSub) {
+      const [catName, oldSub] = saveSub.dataset.saveSub.split('|');
+      const newSub = saveSub.closest('.admin-sub-chip').querySelector('.admin-sub-input').value;
+      guard(renameSub(catName, oldSub, newSub), 'Subcategory renamed.');
+      return;
+    }
+    const delSub = e.target.closest('[data-del-sub]');
+    if (delSub) {
+      armThenConfirm(delSub, () => {
+        const [catName, sub] = delSub.dataset.delSub.split('|');
+        guard(deleteSub(catName, sub), 'Subcategory deleted.');
+      });
+    }
+  });
+
+  $('stickerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = clean($('skName').value, 60);
+    const price = Math.round(Number($('skPrice').value) * 1000) / 1000;
+    const category = $('skCategory').value;
+    if (!name || !(price >= 0) || !category) { adminStatus('Fill in name, price and category.', true); return; }
+    const fields = { name, tag: clean($('skTag').value, 60), price, category, sub: $('skSub').value || null, emoji: clean($('skEmoji').value, 4) };
+    guard(addProduct(fields, $('skPhoto').files[0] || null), 'Sticker added.');
+    e.target.reset();
+  });
+  $('stickerList').addEventListener('click', (e) => adminRowClick(e, updateProduct, deleteProduct, 'data-del-product'));
+  $('stickerList').addEventListener('change', (e) => adminRowPhoto(e, uploadProductPhoto));
+
+  $('packageForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = clean($('pkName').value, 60);
+    const price = Math.round(Number($('pkPrice').value) * 1000) / 1000;
+    const count = Math.floor(Number($('pkCount').value));
+    if (!name || !(price >= 0) || !(count > 0)) { adminStatus('Fill in name, price and sticker count.', true); return; }
+    const fields = { name, tag: clean($('pkTag').value, 60), price, count, emoji: clean($('pkEmoji').value, 4) };
+    guard(addPackage(fields, $('pkPhoto').files[0] || null), 'Package added.');
+    e.target.reset();
+  });
+  $('packageList').addEventListener('click', (e) => adminRowClick(e, updatePackage, deletePackage, 'data-del-package'));
+  $('packageList').addEventListener('change', (e) => adminRowPhoto(e, uploadPackagePhoto));
+  // Lists stay empty until a correct code is entered — see initAuthGate()'s submit().
+}
+
+/** Shared click handler for a sticker/package admin row: save price, open photo picker, or delete. */
+function adminRowClick(e, updateItem, del, delAttr) {
+  const save = e.target.closest('[data-save-item]');
+  if (save) {
+    const li = save.closest('li');
+    const name = clean(li.querySelector('.admin-name-input').value, 60);
+    const price = Math.round(Number(li.querySelector('.admin-price-input').value) * 1000) / 1000;
+    if (!name) { adminStatus('Name is required.', true); return; }
+    if (!(price >= 0)) { adminStatus('Enter a valid price.', true); return; }
+    guard(updateItem(save.dataset.saveItem, { name, price }), 'Saved.');
+    return;
+  }
+  const upload = e.target.closest('[data-upload]');
+  if (upload) { upload.closest('li').querySelector('.admin-photo-input').click(); return; }
+  const delBtn = e.target.closest(`[${delAttr}]`);
+  if (delBtn) armThenConfirm(delBtn, () => guard(del(delBtn.getAttribute(delAttr)), 'Deleted.'));
+}
+function adminRowPhoto(e, upload) {
+  const input = e.target.closest('.admin-photo-input');
+  if (input && input.files[0]) guard(upload(input.dataset.id, input.files[0]), 'Photo updated.');
+}
+
+function init() {
+  loadCatalogFromStorage();
+  rebuildItems();
+  loadCart();
+  initTheme();
+  initDetail();
+  buildMenu();
+  setFilter('All', null);
+  renderCart();
+  initCheckout();
+  bindEvents();
+  initAdmin(); // the gear icon is always shown; the access code is what actually gates it
+}
+init();
+})();
+</script>
+</body>
+</html>
