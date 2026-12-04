@@ -41,6 +41,6 @@ Ahmed El Barez, 2026.
 
 ## License
 
-Released under the [MIT License](LICENSE). You are free to use, modify and share it, as long as the copyright notice is kept.
+Released under the [MIT License](LICENSE.txt). You are free to use, modify and share it, as long as the copyright notice is kept.
 
 Contributions and suggestions are welcome: open an issue or a pull request.
