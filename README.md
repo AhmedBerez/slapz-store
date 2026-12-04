@@ -2,7 +2,7 @@
 
 A front-end prototype of an online sticker shop, built as a single HTML file with plain HTML, CSS and JavaScript (no frameworks, no build step).
 
-**Live demo:** enable GitHub Pages for this repository and add the link here.
+**Live demo:** https://ahmedberez.github.io/slapz-store/
 
 ## Features
 
