@@ -1,8 +1,10 @@
 # Slapz
 
+![Slapz preview](slapz-thumbnail.png)
+
 A front-end prototype of an online sticker shop, built as a single HTML file with plain HTML, CSS and JavaScript (no frameworks, no build step).
 
-**Live demo:** https://ahmedberez.github.io/slapz-store/
+**Live demo:** https://slapz-store.vercel.app
 
 ## Features
 
@@ -16,6 +18,10 @@ A front-end prototype of an online sticker shop, built as a single HTML file wit
 ## Run it
 
 Download `index.html` and open it in a browser. Nothing needs to be installed.
+
+## Deployment
+
+The live demo is hosted on [Vercel](https://vercel.com) and connected to this repository, so every commit to the main branch is deployed automatically. There is no build step: Vercel serves `index.html` as it is.
 
 ## Admin dashboard (demo)
 
